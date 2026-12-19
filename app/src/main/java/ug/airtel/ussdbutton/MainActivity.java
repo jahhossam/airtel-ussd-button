@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         String receivedAt = prefs.getString("received_at", "");
 
         latestPayment.setText(
-                "STATUS: DETECTED LOCALLY\n\n" +
+                "STATUS: " + prefs.getString("sync_status", "QUEUED") + "\n\n" +
                 "Amount: UGX " + amount + "\n" +
                 "Customer: 0" + sender + "\n" +
                 "Transaction ID: " + tid + "\n" +
