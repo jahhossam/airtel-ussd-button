@@ -2,48 +2,129 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111111">
   <title>Airtel Money Payment</title>
   <style>
     :root { color-scheme: dark; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 22px; background: #101010; color: #fff; }
-    main { width: min(100%, 410px); padding: 28px 23px; border: 1px solid #303030; border-radius: 22px; background: #191919; box-shadow: 0 20px 60px #0008; text-align: center; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #101010; color: #fff; }
+    main { width: min(100%, 420px); padding: 27px 22px; border: 1px solid #303030; border-radius: 22px; background: #191919; box-shadow: 0 20px 60px #0008; text-align: center; }
     .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .08em; color: #ff4545; }
     .brand-mark { width: 12px; height: 12px; border-radius: 50%; background: #ed1c24; box-shadow: 0 0 18px #ed1c2480; }
-    h1 { margin: 27px 0 8px; font-size: 25px; }
+    h1 { margin: 25px 0 8px; font-size: 25px; }
     .sub { margin: 0; color: #aaa; font-size: 14px; line-height: 1.55; }
-    .amount { margin: 25px 0 17px; padding: 21px 12px; border-radius: 15px; background: #242424; }
+    .amount { margin: 23px 0 14px; padding: 19px 12px; border-radius: 15px; background: #242424; }
     .amount small, .merchant small { display: block; color: #aaa; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
-    .amount strong { display: block; margin-top: 7px; font-size: 35px; letter-spacing: -.04em; }
-    .merchant { margin: 0 0 20px; padding: 15px; border: 1px solid #383838; border-radius: 12px; background: #202020; }
-    .merchant strong { display: block; margin-top: 6px; font-size: 23px; letter-spacing: .12em; }
-    a.pay, a.manual { display: block; padding: 17px 14px; border-radius: 12px; color: white; font-weight: 800; text-decoration: none; }
-    a.pay { background: #ed1c24; font-size: 16px; }
-    a.pay:active { transform: scale(.99); background: #c9161d; }
-    a.manual { margin-top: 10px; padding: 13px; border: 1px solid #555; background: transparent; color: #ddd; font-size: 13px; }
-    .note { margin: 17px 2px 0; color: #999; font-size: 12px; line-height: 1.6; }
-    footer { margin-top: 23px; color: #666; font-size: 11px; }
+    .amount strong { display: block; margin-top: 6px; font-size: 34px; letter-spacing: -.04em; }
+    .merchant { margin: 0 0 17px; padding: 15px; border: 1px solid #383838; border-radius: 12px; background: #202020; }
+    .merchant strong { display: block; margin-top: 6px; font-size: 24px; letter-spacing: .12em; }
+    .primary, .secondary { display: block; width: 100%; border: 0; border-radius: 12px; padding: 16px 13px; color: white; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
+    .primary { background: #ed1c24; font-size: 16px; }
+    .primary:active { background: #c9161d; }
+    .secondary { margin-top: 10px; padding: 13px; border: 1px solid #555; background: transparent; color: #eee; font-size: 14px; }
+    .steps { margin: 18px 0 0; padding: 14px 15px; border-radius: 12px; background: #222; text-align: left; color: #ccc; font-size: 13px; line-height: 1.65; }
+    .steps b { color: white; }
+    .status { min-height: 19px; margin: 10px 0 0; color: #b9d7bd; font-size: 12px; line-height: 1.45; }
+    .fallback { margin-top: 13px; padding: 12px; border: 1px dashed #555; border-radius: 10px; color: #aaa; font-size: 12px; line-height: 1.55; }
+    .fallback strong { display: block; margin: 5px 0; color: #fff; font-size: 19px; letter-spacing: .1em; user-select: all; }
+    .note { margin: 15px 2px 0; color: #888; font-size: 11px; line-height: 1.6; }
+    footer { margin-top: 20px; color: #666; font-size: 11px; }
   </style>
 </head>
 <body>
   <main>
     <div class="brand"><span class="brand-mark"></span>AIRTEL MONEY</div>
     <h1>Pay the merchant</h1>
-    <p class="sub">Continue using the Airtel Money menu on your phone.</p>
+    <p class="sub">Your merchant number is ready to copy before Airtel opens.</p>
     <section class="amount" aria-label="Payment amount">
       <small>Amount to pay</small>
       <strong>UGX 20,000</strong>
     </section>
     <section class="merchant" aria-label="Merchant ID">
       <small>Merchant ID</small>
-      <strong>7331103</strong>
+      <strong id="merchantId">7331103</strong>
     </section>
-    <a class="pay" href="tel:*185*9*7331103%23">PAY UGX 20,000</a>
-    <a class="manual" href="tel:*185*9%23">Use manual merchant entry instead</a>
-    <p class="note">The main button tests whether Airtel accepts the merchant ID in the initial USSD code. If the menu does not recognise it, use manual entry and type 7331103 when prompted. Review every payment detail and enter your PIN only in Airtel's official prompt. This demo does not collect your PIN or verify payment.</p>
-    <footer>Merchant dialer gateway · MVP test</footer>
+
+    <!-- Clipboard attempt runs directly inside the user's tap; the tel link still works if clipboard access is blocked. -->
+    <a class="primary" id="payLink" href="tel:*185*9%23">COPY ID &amp; OPEN AIRTEL MENU</a>
+    <button class="secondary" id="copyButton" type="button">Copy merchant ID again</button>
+    <p class="status" id="status" role="status" aria-live="polite">If automatic copy is blocked, use the copy button or type the ID shown above.</p>
+
+    <div class="steps">
+      <b>When Airtel asks for Merchant ID:</b><br>
+      1. Tap the merchant ID entry field.<br>
+      2. Choose <b>Paste</b> or the clipboard suggestion if it appears.<br>
+      3. If no suggestion appears, return here and use Copy merchant ID again, then switch back to Airtel.<br>
+      4. Check the merchant and amount before confirming.
+    </div>
+    <div class="fallback">
+      <b>Manual fallback — merchant ID</b>
+      <strong>7331103</strong>
+      You can enter these digits directly if clipboard paste is unavailable.
+    </div>
+    <p class="note">Clipboard suggestions depend on the phone, keyboard and browser; this page cannot force them to appear or paste into Airtel. You must submit the ID yourself. Enter your PIN only in Airtel's official prompt. This demo does not collect PINs or verify payment.</p>
+    <footer>Merchant dialer gateway · compatibility MVP</footer>
   </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var merchantId = "7331103";
+      var status = document.getElementById("status");
+      var payLink = document.getElementById("payLink");
+      var copyButton = document.getElementById("copyButton");
+
+      function legacyCopy() {
+        var field = document.createElement("textarea");
+        field.value = merchantId;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.left = "-9999px";
+        field.style.top = "0";
+        document.body.appendChild(field);
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(field);
+        return ok;
+      }
+
+      function copyMerchantId() {
+        // Call the modern API immediately in the tap handler (no preceding await).
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+          try {
+            var pending = navigator.clipboard.writeText(merchantId);
+            status.textContent = "Copy requested. If paste is unavailable, use the visible merchant ID.";
+            pending.then(function () {
+              status.textContent = "Merchant ID copied. In Airtel, tap the entry field and choose Paste if offered.";
+            }).catch(function () {
+              if (legacyCopy()) {
+                status.textContent = "Merchant ID copied using compatibility mode. Paste it into Airtel.";
+              } else {
+                status.textContent = "Automatic copy was blocked. Use the visible ID or tap Copy merchant ID again.";
+              }
+            });
+            return;
+          } catch (e) {
+            // Continue to the legacy copy attempt below.
+          }
+        }
+        if (legacyCopy()) {
+          status.textContent = "Merchant ID copied. Switch to Airtel and paste it into the merchant field.";
+        } else {
+          status.textContent = "Clipboard access unavailable. Use the visible ID and type 7331103 in Airtel.";
+        }
+      }
+
+      payLink.addEventListener("click", function () {
+        copyMerchantId();
+        // Do not prevent the link's default tel: navigation.
+      });
+      copyButton.addEventListener("click", copyMerchantId);
+    }());
+  </script>
 </body>
 </html>
