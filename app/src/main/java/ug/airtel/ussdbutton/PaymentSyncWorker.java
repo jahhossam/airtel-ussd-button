@@ -86,6 +86,9 @@ public class PaymentSyncWorker extends Worker {
                 if (row != null && !tid.equals(row.optString("tid"))) kept.put(row);
             }
             prefs.edit().putString(QUEUE_KEY, kept.toString()).commit();
+            if (tid.equals(prefs.getString("tid", ""))) {
+                prefs.edit().putString("sync_status", "SYNCED").apply();
+            }
         }
     }
 
