@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildScreen();
         refreshStatus();
+        PaymentSyncWorker.enqueue(this);
     }
 
     @Override
@@ -105,8 +106,8 @@ public class MainActivity extends Activity {
 
         addGap(14);
         TextView note = makeText(
-                "This test version processes only matching Airtel RECEIVED payment notifications. " +
-                "It stores extracted payment fields on this phone only. It does not upload SMS or verify payments yet.",
+                "This listener detects approved Airtel payment SMS and securely syncs transactions to the Sharpi payment dashboard. " +
+                "Payments stay queued on this phone until the server acknowledges them.",
                 12, Color.GRAY, false);
         root.addView(note, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -168,12 +169,13 @@ public class MainActivity extends Activity {
         String receivedAt = prefs.getString("received_at", "");
 
         latestPayment.setText(
-                "STATUS: DETECTED LOCALLY\n\n" +
+                "STATUS: " + prefs.getString("sync_status", "QUEUED") + "\n\n" +
                 "Amount: UGX " + amount + "\n" +
                 "Customer: 0" + sender + "\n" +
                 "Transaction ID: " + tid + "\n" +
                 "Reference: " + reference + "\n" +
-                "Received: " + receivedAt);
+                "Received: " + receivedAt + "\n" +
+                "Upload queue: " + PaymentSyncWorker.pendingCount(this) + " pending");
     }
 
     private void openDialer() {

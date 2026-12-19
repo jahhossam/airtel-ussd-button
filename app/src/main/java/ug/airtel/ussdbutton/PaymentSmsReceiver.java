@@ -51,8 +51,9 @@ public class PaymentSmsReceiver extends BroadcastReceiver {
         String payer = matcher.group(3);
         String reference = matcher.group(4);
         String receivedAt = new SimpleDateFormat(
-                "yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date());
+                "yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date());
 
+        // Keep the latest payment visible, and queue every unique transaction for upload.
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         prefs.edit()
                 .putString("tid", tid)
@@ -60,6 +61,20 @@ public class PaymentSmsReceiver extends BroadcastReceiver {
                 .putString("payer", payer)
                 .putString("reference", reference)
                 .putString("received_at", receivedAt)
+                .putString("sync_status", "QUEUED")
                 .apply();
+
+        try {
+            org.json.JSONObject transaction = new org.json.JSONObject();
+            transaction.put("tid", tid);
+            transaction.put("amount", amount);
+            transaction.put("payer", payer);
+            transaction.put("reference", reference);
+            transaction.put("received_at", receivedAt);
+            transaction.put("sender_id", "AirtelMoney");
+            PaymentSyncWorker.saveAndQueue(context, transaction);
+        } catch (Exception ignored) {
+            prefs.edit().putString("sync_status", "QUEUE_ERROR").apply();
+        }
     }
 }
