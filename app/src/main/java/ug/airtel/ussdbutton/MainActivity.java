@@ -8,18 +8,35 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final int SMS_PERMISSION_REQUEST = 410;
     private LinearLayout root;
     private TextView permissionStatus;
     private TextView latestPayment;
+    private TextView gatewayStatus;
+    private EditText enrollmentInput;
+    private Button connectButton;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -84,6 +101,28 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
         enable.setOnClickListener(v -> requestSmsPermission());
 
+        addGap(14);
+        gatewayStatus = makeText("GATEWAY: NOT CONNECTED", 13,
+                Color.rgb(255, 170, 80), true);
+        root.addView(gatewayStatus, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
+
+        enrollmentInput = new EditText(this);
+        enrollmentInput.setSingleLine(true);
+        enrollmentInput.setHint("One-time Sharpi connection code");
+        enrollmentInput.setTextColor(Color.WHITE);
+        enrollmentInput.setHintTextColor(Color.GRAY);
+        enrollmentInput.setPadding(dp(12), dp(8), dp(12), dp(8));
+        root.addView(enrollmentInput, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+
+        connectButton = new Button(this);
+        connectButton.setText("CONNECT LISTENER TO SHARPI");
+        connectButton.setAllCaps(false);
+        root.addView(connectButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        connectButton.setOnClickListener(v -> enrollDevice());
+
         addGap(24);
         root.addView(makeText("LATEST DETECTED PAYMENT", 14,
                 Color.rgb(255, 190, 50), true));
@@ -113,6 +152,70 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         setContentView(root);
+    }
+
+    private void enrollDevice() {
+        String code = enrollmentInput == null ? "" : enrollmentInput.getText().toString().trim();
+        if (code.isEmpty()) {
+            Toast.makeText(this, "Enter the one-time connection code.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        connectButton.setEnabled(false);
+        connectButton.setText("CONNECTING...");
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(GatewayConfig.ENDPOINT).openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setRequestProperty("apikey", GatewayConfig.PUBLISHABLE_KEY);
+                connection.setRequestProperty("x-enrollment-code", code);
+                byte[] body = new JSONObject()
+                        .put("action", "enroll")
+                        .put("device_name", "Sharpi Predictor Airtel Listener")
+                        .toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body);
+                }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 400
+                        ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) response.append(line);
+                    }
+                }
+                if (status < 200 || status >= 300) {
+                    throw new Exception("Connection code was rejected. Check it and try again.");
+                }
+                JSONObject result = new JSONObject(response.toString());
+                String token = result.optString("device_token", "");
+                if (token.length() < 40) throw new Exception("Server did not return a device credential.");
+                getSharedPreferences(PaymentSmsReceiver.PREFS, MODE_PRIVATE)
+                        .edit().putString("device_token", token).commit();
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (enrollmentInput != null) enrollmentInput.setText("");
+                    refreshStatus();
+                    Toast.makeText(this, "Listener connected to Sharpi.", Toast.LENGTH_LONG).show();
+                    PaymentSyncWorker.enqueue(this);
+                });
+            } catch (Exception e) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    connectButton.setEnabled(true);
+                    connectButton.setText("CONNECT LISTENER TO SHARPI");
+                    Toast.makeText(this, e.getMessage() == null ? "Connection failed." : e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }).start();
     }
 
     private void requestSmsPermission() {
@@ -157,6 +260,13 @@ public class MainActivity extends Activity {
 
         android.content.SharedPreferences prefs =
                 getSharedPreferences(PaymentSmsReceiver.PREFS, MODE_PRIVATE);
+        boolean connected = !prefs.getString("device_token", "").isEmpty();
+        if (gatewayStatus != null) {
+            gatewayStatus.setText(connected ? "GATEWAY: CONNECTED" : "GATEWAY: NOT CONNECTED");
+            gatewayStatus.setTextColor(connected ? Color.rgb(90, 220, 130) : Color.rgb(255, 170, 80));
+        }
+        if (enrollmentInput != null) enrollmentInput.setVisibility(connected ? View.GONE : View.VISIBLE);
+        if (connectButton != null) connectButton.setVisibility(connected ? View.GONE : View.VISIBLE);
         String tid = prefs.getString("tid", null);
         if (tid == null) {
             latestPayment.setText("No matching Airtel payment SMS detected yet.");
