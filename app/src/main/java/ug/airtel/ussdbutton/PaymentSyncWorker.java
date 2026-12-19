@@ -111,7 +111,11 @@ public class PaymentSyncWorker extends Worker {
                 connection.setDoOutput(true);
                 connection.setRequestProperty("Content-Type", "application/json");
                 connection.setRequestProperty("apikey", GatewayConfig.PUBLISHABLE_KEY);
-                connection.setRequestProperty("x-device-token", GatewayConfig.DEVICE_TOKEN);
+                String deviceToken = getApplicationContext()
+                        .getSharedPreferences(PaymentSmsReceiver.PREFS, Context.MODE_PRIVATE)
+                        .getString("device_token", "");
+                if (deviceToken.isEmpty()) return Result.failure();
+                connection.setRequestProperty("x-device-token", deviceToken);
                 byte[] body = transaction.toString().getBytes(StandardCharsets.UTF_8);
                 try (OutputStream output = connection.getOutputStream()) {
                     output.write(body);
