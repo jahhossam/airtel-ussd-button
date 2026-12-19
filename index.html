@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Airtel Money Payment</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #101010; color: #fff; }
+    main { width: min(100%, 410px); padding: 30px 24px; border: 1px solid #303030; border-radius: 22px; background: #191919; box-shadow: 0 20px 60px #0008; text-align: center; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: .08em; color: #ff4545; }
+    .brand-mark { width: 12px; height: 12px; border-radius: 50%; background: #ed1c24; box-shadow: 0 0 18px #ed1c2480; }
+    h1 { margin: 30px 0 8px; font-size: 25px; }
+    .sub { margin: 0; color: #aaa; font-size: 14px; line-height: 1.55; }
+    .amount { margin: 28px 0 22px; padding: 22px 12px; border-radius: 15px; background: #242424; }
+    .amount small { display: block; color: #aaa; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .amount strong { display: block; margin-top: 7px; font-size: 36px; letter-spacing: -.04em; }
+    a.pay { display: block; padding: 17px 14px; border-radius: 12px; background: #ed1c24; color: white; font-weight: 800; text-decoration: none; font-size: 16px; }
+    a.pay:active { transform: scale(.99); background: #c9161d; }
+    .note { margin: 18px 2px 0; color: #999; font-size: 12px; line-height: 1.6; }
+    footer { margin-top: 25px; color: #666; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><span class="brand-mark"></span>AIRTEL MONEY</div>
+    <h1>Pay the merchant</h1>
+    <p class="sub">Continue securely using the Airtel Money menu on your phone.</p>
+    <section class="amount" aria-label="Payment amount">
+      <small>Amount to pay</small>
+      <strong>UGX 20,000</strong>
+    </section>
+    <a class="pay" href="tel:*185*9%23">PAY UGX 20,000</a>
+    <p class="note">Your phone may ask which calling app to use. Review the code and tap Call yourself, then follow the Airtel Money prompts. This demo does not collect your PIN or verify that payment was received.</p>
+    <footer>Merchant dialer gateway · MVP test</footer>
+  </main>
+</body>
+</html>
