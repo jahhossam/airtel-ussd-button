@@ -32,9 +32,15 @@ public class PaymentSmsReceiver extends BroadcastReceiver {
 
         StringBuilder body = new StringBuilder();
         for (SmsMessage message : messages) {
-            if (message != null && message.getMessageBody() != null) {
-                body.append(message.getMessageBody());
-            }
+            if (message == null) return;
+
+            // Accept payment notifications only from the exact approved sender ID.
+            // Reject the entire multipart SMS if any part has a different sender.
+            String senderId = message.getOriginatingAddress();
+            if (!"AirtelMoney".equals(senderId)) return;
+
+            if (message.getMessageBody() == null) return;
+            body.append(message.getMessageBody());
         }
 
         Matcher matcher = PAYMENT_PATTERN.matcher(body.toString());
